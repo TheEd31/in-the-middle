@@ -4,6 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="robots" content="noindex">
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <title>Editor | In the Middle</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -127,6 +129,24 @@
                     <input id="f-caption" placeholder="Photo by Jane Doe ’31">
                   </div>
                 </div>
+
+                <div class="photo-row thumb-row">
+                  <div class="photo-preview square" id="thumb-preview"><span>Uses main photo</span></div>
+                  <div class="photo-controls">
+                    <label class="thumb-label">Thumbnail <span class="optional">(optional: a square crop for the small spots on the front page)</span></label>
+                    <label class="btn small ghost file-btn">Upload a thumbnail<input type="file" id="f-thumb-file" accept="image/*"></label>
+                    <button type="button" class="link-btn" id="remove-thumb">Remove thumbnail</button>
+                    <input id="f-thumb" aria-label="Thumbnail link" placeholder="Leave empty to use the main photo">
+                  </div>
+                </div>
+
+                <label for="f-look">Front-page look</label>
+                <select id="f-look">
+                  <option value="auto">Automatic (recommended): the layout picks big or small</option>
+                  <option value="big">Always a big photo</option>
+                  <option value="thumb">Always a small thumbnail</option>
+                  <option value="text">Headline only, no photo on the front page</option>
+                </select>
               </fieldset>
 
               <div class="body-head">
