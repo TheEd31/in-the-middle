@@ -23,6 +23,49 @@
 
 html { -webkit-text-size-adjust: 100%; }
 
+/* Section links glide instead of jumping (unless the reader asked their device for less motion). */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* ---------- Scrollbar ---------- */
+
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: #eceef1; }
+::-webkit-scrollbar-thumb {
+  background: var(--navy);
+  border: 3px solid #eceef1;
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover { background: #1d4f7c; }
+::-webkit-scrollbar-corner { background: #eceef1; }
+
+/* Firefox, which doesn't support the rules above */
+@supports not selector(::-webkit-scrollbar) {
+  html { scrollbar-color: var(--navy) #eceef1; scrollbar-width: thin; }
+}
+
+/* ---------- Edition background (set per edition in the editor) ---------- */
+
+body.has-edition-bg {
+  --tint-amount: 14%;
+  --wash-amount: 91%;
+  --base: color-mix(in srgb, var(--edition-tint, var(--paper)) var(--tint-amount), var(--paper));
+  background-color: var(--base);
+}
+
+body.has-edition-bg[data-bg-strength="medium"] { --tint-amount: 26%; --wash-amount: 82%; }
+
+/* A photo background sits under a wash of the page color, so it stays light and text stays readable. */
+body.has-edition-bg.has-bg-image {
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--base) var(--wash-amount), transparent), color-mix(in srgb, var(--base) var(--wash-amount), transparent)),
+    var(--edition-image);
+  background-size: cover;
+  background-position: center;
+  background-attachment: fixed;
+}
+
 body {
   margin: 0;
   background: var(--paper);
@@ -180,13 +223,141 @@ a { color: inherit; }
 
 .front { padding: 28px 0 8px; }
 
-.lead-grid {
+/* Top of the front page: previews on both sides of the lead story, like a broadsheet.
+   The rules between columns come from the lead's own borders. */
+.top {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 40px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2.1fr) minmax(0, 1fr);
+  grid-template-areas: "left lead right";
   padding-bottom: 32px;
   border-bottom: 1px solid var(--rule);
 }
+
+.top > .lead { grid-area: lead; padding: 0 30px; border-left: 1px solid var(--rule); border-right: 1px solid var(--rule); }
+.top-left { grid-area: left; padding-right: 30px; }
+.top-right { grid-area: right; padding-left: 30px; }
+
+.top.no-right { grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr); grid-template-areas: "left lead"; }
+.top.no-right > .lead { border-right: 0; padding-right: 0; }
+
+.top.solo { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead"; }
+.top.solo > .lead { border: 0; padding: 0; max-width: 860px; }
+
+.col-label {
+  margin: 0 0 14px;
+  padding-bottom: 8px;
+  border-bottom: 3px solid var(--navy);
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--navy);
+}
+
+.top-left .story + .story,
+.top-right .story + .story,
+.lay-side .story + .story {
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid var(--rule);
+}
+
+/* Side-column summaries stay short so the columns line up with the lead. */
+.top-left .story p,
+.top-right .story p {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* ---------- Story blocks ----------
+   feature: photo on top    wide: photo beside the text
+   thumb: small square photo on the right    text: headline and summary only */
+
+.story h3 {
+  margin: 0 0 6px;
+  font-family: var(--serif);
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 1.25;
+  color: var(--ink);
+}
+
+.story p { margin: 0 0 8px; color: #3d444b; font-size: 14.5px; line-height: 1.5; }
+.story .kicker { margin-bottom: 6px; font-size: 11px; }
+.story-photo { display: block; }
+.story-photo img { width: 100%; object-fit: cover; background: #e6e9ed; }
+
+.story--feature .story-photo { margin-bottom: 12px; }
+.story--feature .story-photo img { aspect-ratio: 3 / 2; }
+.story--feature h3 { font-size: 22px; }
+
+.story--wide {
+  display: grid;
+  grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  gap: 28px;
+  align-items: center;
+}
+.story--wide .story-photo img { aspect-ratio: 16 / 10; }
+.story--wide h3 { font-size: clamp(24px, 3vw, 32px); font-weight: 900; line-height: 1.12; }
+.story--wide p { font-size: 16px; }
+
+.story--thumb {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 96px;
+  gap: 14px;
+  align-items: start;
+}
+.story--thumb .story-photo img { aspect-ratio: 1; }
+.story--thumb h3 { font-size: 17px; }
+.top-right .story--thumb { grid-template-columns: minmax(0, 1fr) 72px; gap: 12px; }
+.top-right .story h3 { font-size: 16px; }
+
+.story--text h3 { font-size: 20px; }
+
+/* ---------- Section layouts (picked automatically so sections don't all look alike) ---------- */
+
+.lay-one .story--text { max-width: 760px; }
+.lay-one .story--text h3 { font-size: 28px; font-weight: 900; }
+.lay-one .story--text p { font-size: 16px; }
+
+.lay-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.lay-two > .story + .story { padding-left: 32px; border-left: 1px solid var(--rule); }
+
+.lay-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 32px;
+}
+.lay-split .lay-side { padding-left: 32px; border-left: 1px solid var(--rule); }
+.lay-split .lay-main .story--feature h3 { font-size: 28px; font-weight: 900; line-height: 1.15; }
+
+.lay-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 26px 32px;
+  align-items: start;
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid var(--rule);
+}
+
+.also {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14.5px;
+}
+.also li::before { content: "\2191\00a0"; color: var(--sky); font-weight: 700; }
+.also a { color: var(--navy); font-weight: 600; }
 
 .lead figure { margin: 0 0 18px; }
 .lead figure img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
@@ -232,43 +403,6 @@ a { color: inherit; }
   color: var(--navy);
 }
 
-.rail h2 {
-  margin: 0 0 4px;
-  padding-bottom: 8px;
-  border-bottom: 3px solid var(--navy);
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: .1em;
-  text-transform: uppercase;
-  color: var(--navy);
-}
-
-.rail ol { list-style: none; margin: 0; padding: 0; counter-reset: rail; }
-
-.rail li {
-  counter-increment: rail;
-  display: grid;
-  grid-template-columns: 34px 1fr;
-  padding: 14px 0;
-  border-bottom: 1px solid var(--rule);
-}
-
-.rail li::before {
-  content: counter(rail);
-  font-family: var(--serif);
-  font-weight: 900;
-  font-size: 22px;
-  line-height: 1.1;
-  color: var(--sky);
-}
-
-.rail h3 {
-  margin: 0 0 4px;
-  font-family: var(--serif);
-  font-weight: 700;
-  font-size: 17px;
-  line-height: 1.3;
-}
 
 .section-block { padding: 34px 0 6px; scroll-margin-top: 12px; }
 
@@ -650,15 +784,41 @@ a { color: inherit; }
 
 /* ---------- Responsive ---------- */
 
+/* Tablets: the lead goes full width, the two preview columns sit side by side under it. */
+@media (max-width: 1000px) {
+  .top, .top.no-right {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas: "lead lead" "left right";
+    row-gap: 28px;
+  }
+  .top.no-right { grid-template-areas: "lead lead" "left left"; }
+  .top > .lead { padding: 0 0 28px; border: 0; border-bottom: 1px solid var(--rule); }
+  .top-left { padding-right: 16px; }
+  .top-right { padding-left: 16px; border-left: 1px solid var(--rule); }
+  .lay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 @media (max-width: 900px) {
-  .lead-grid { grid-template-columns: 1fr; gap: 28px; }
   .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .band { grid-template-columns: 1fr; }
+}
+
+/* Phones: everything stacks into one column. */
+@media (max-width: 700px) {
+  .top, .top.no-right { grid-template-columns: minmax(0, 1fr); grid-template-areas: "lead" "left" "right"; }
+  .top.no-right { grid-template-areas: "lead" "left"; }
+  .top-left { padding-right: 0; }
+  .top-right { padding-left: 0; border-left: 0; }
+  .story--wide, .lay-two, .lay-split, .lay-grid { grid-template-columns: minmax(0, 1fr); }
+  .story--wide { gap: 14px; }
+  .lay-two > .story + .story,
+  .lay-split .lay-side { padding: 20px 0 0; border-left: 0; border-top: 1px solid var(--rule); }
 }
 
 @media (max-width: 600px) {
   .topline { flex-direction: column; align-items: center; gap: 2px; }
   .card-grid { grid-template-columns: 1fr; }
+  .story--thumb { grid-template-columns: minmax(0, 1fr) 84px; }
   .prose { font-size: 17.5px; }
   .edition { grid-template-columns: 1fr; }
   .join-box, .past-box { padding: 22px; }

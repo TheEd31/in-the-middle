@@ -340,7 +340,7 @@
     state.slugTouched = !!a;
     var d = a || {
       title: "", slug: "", section: (state.site.sections[0] || {}).id || "", authors: "", summary: "",
-      image: "", imageCaption: "", edition: state.filter && state.filter !== "*" ? state.filter : state.site.currentEdition,
+      image: "", imageCaption: "", thumbnail: "", look: "auto", edition: state.filter && state.filter !== "*" ? state.filter : state.site.currentEdition,
       date: today(), featured: false, body: ""
     };
 
@@ -354,6 +354,8 @@
     $("#f-featured").checked = !!d.featured;
     $("#f-image").value = d.image || "";
     $("#f-caption").value = d.imageCaption || "";
+    $("#f-thumb").value = d.thumbnail || "";
+    $("#f-look").value = ["big", "thumb", "text"].indexOf(d.look) !== -1 ? d.look : "auto";
     $("#f-body").value = d.body || "";
 
     $("#form-title").textContent = a ? "Edit article" : "New article";
@@ -364,6 +366,7 @@
 
     setMode("write");
     updatePhoto();
+    updateThumb();
     updateCount();
     $("#no-article").hidden = true;
     $("#article-form").hidden = false;
@@ -390,6 +393,8 @@
       summary: $("#f-summary").value.trim(),
       image: $("#f-image").value.trim(),
       imageCaption: $("#f-caption").value.trim(),
+      thumbnail: $("#f-thumb").value.trim(),
+      look: $("#f-look").value,
       edition: $("#f-edition").value,
       date: $("#f-date").value,
       featured: $("#f-featured").checked,
@@ -487,6 +492,16 @@
     $("#remove-photo").hidden = !src;
   }
 
+  function updateThumb() {
+    var src = $("#f-thumb").value.trim();
+    var box = $("#thumb-preview");
+    var main = $("#f-image").value.trim();
+    box.innerHTML = src ? '<img alt="" src="' + esc(srcFor(src)) + '">' : "<span>" + (main ? "Uses main photo" : "No thumbnail") + "</span>";
+    var img = $("img", box);
+    if (img) img.onerror = function () { box.innerHTML = "<span>Can't show this image yet</span>"; };
+    $("#remove-thumb").hidden = !src;
+  }
+
   function setMode(mode) {
     $$(".seg button").forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-mode") === mode); });
     var preview = mode === "preview";
@@ -502,19 +517,24 @@
 
   // ---------- Photos ----------
 
-  function shrink(file) {
+  function shrink(file, opts) {
+    opts = opts || {};
     return new Promise(function (resolve, reject) {
       var url = URL.createObjectURL(file);
       var img = new Image();
       img.onload = function () {
-        var max = 1600, scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+        var max = opts.max || 1600;
+        // Thumbnails are cropped to a square from the middle of the photo.
+        var sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+        if (opts.square) { var side = Math.min(sw, sh); sx = (sw - side) / 2; sy = (sh - side) / 2; sw = sh = side; }
+        var scale = Math.min(1, max / Math.max(sw, sh));
         var c = document.createElement("canvas");
-        c.width = Math.round(img.naturalWidth * scale);
-        c.height = Math.round(img.naturalHeight * scale);
+        c.width = Math.round(sw * scale);
+        c.height = Math.round(sh * scale);
         var ctx = c.getContext("2d");
         ctx.fillStyle = "#fff";
         ctx.fillRect(0, 0, c.width, c.height);
-        ctx.drawImage(img, 0, 0, c.width, c.height);
+        ctx.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
         URL.revokeObjectURL(url);
         c.toBlob(function (b) { b ? resolve(b) : reject(new Error("Couldn't process that photo.")); }, "image/jpeg", 0.85);
       };
@@ -526,10 +546,10 @@
     });
   }
 
-  function uploadPhoto(file, nameHint) {
+  function uploadPhoto(file, nameHint, opts) {
     if (!file) return Promise.reject(new Error("No file chosen."));
     if (!/^image\//.test(file.type)) return Promise.reject(new Error("That file isn't a picture."));
-    return shrink(file).then(function (blob) {
+    return shrink(file, opts).then(function (blob) {
       var path = "images/" + today().slice(0, 7) + "-" + (slugify(nameHint).slice(0, 40) || "photo") + "-" + Math.random().toString(36).slice(2, 7) + ".jpg";
       return blob.arrayBuffer().then(function (buf) {
         return writeFile(path, b64encodeBytes(new Uint8Array(buf)), null, commitMsg("Add photo " + path));
@@ -714,8 +734,49 @@
         "</div></header>" +
         '<div class="row two"><div><label>Description</label><input data-ed="' + i + '" data-key="description" value="' + esc(e.description || "") + '"></div>' +
         '<div><label>Print edition PDF (Google Drive link)</label><input data-ed="' + i + '" data-key="pdf" placeholder="https://drive.google.com/file/d/..." value="' + esc(e.pdf || "") + '"></div></div>' +
+        bgControls(e, i) +
         "</div>";
     }).join("");
+  }
+
+  // ---------- Edition backgrounds ----------
+
+  function bgOf(e) { return e.background || {}; }
+
+  // Same recipe as body.has-edition-bg in style.css, drawn into the little preview box.
+  function bgPreviewStyle(bg) {
+    if (!bg.image && !bg.color) return "";
+    var medium = bg.strength === "medium";
+    var base = bg.color ? "color-mix(in srgb, " + bg.color + " " + (medium ? 26 : 14) + "%, #fbfaf7)" : "#fbfaf7";
+    var style = "background-color:" + base + ";";
+    if (bg.image) {
+      var wash = "color-mix(in srgb, " + base + " " + (medium ? 82 : 91) + "%, transparent)";
+      style += "background-image:linear-gradient(" + wash + "," + wash + "),url('" + srcFor(bg.image).replace(/'/g, "%27") + "');background-size:cover;background-position:center;";
+    }
+    return style;
+  }
+
+  function bgControls(e, i) {
+    var bg = bgOf(e);
+    return '<div class="bg-row"><div class="bg-preview" data-bg-preview="' + i + '" style="' + esc(bgPreviewStyle(bg)) + '">' +
+      '<div class="mock"><i></i><i></i><i></i><i></i></div></div>' +
+      '<div class="bg-controls">' +
+      '<label>Page background <span class="optional">(optional: a light photo and/or color behind this edition\u2019s pages)</span></label>' +
+      '<label class="btn small ghost file-btn">Upload background photo<input type="file" accept="image/*" data-bg-file="' + i + '"></label>' +
+      '<input data-bg="' + i + '" data-bgkey="image" placeholder="or paste an image link" value="' + esc(bg.image || "") + '" style="flex:1;min-width:180px">' +
+      '<span class="meta">Color</span><input type="color" data-bg="' + i + '" data-bgkey="color" value="' + esc(bg.color || "#9bcbeb") + '" aria-label="Background color">' +
+      '<span class="meta" data-color-label="' + i + '">' + (bg.color ? esc(bg.color) : "none") + "</span>" +
+      (bg.color ? '<button class="link-btn" type="button" data-bg-nocolor="' + i + '">No color</button>' : "") +
+      '<select data-bg="' + i + '" data-bgkey="strength" aria-label="How strong">' +
+      '<option value="light"' + (bg.strength !== "medium" ? " selected" : "") + ">Very light</option>" +
+      '<option value="medium"' + (bg.strength === "medium" ? " selected" : "") + ">A bit stronger</option></select>" +
+      (bg.image || bg.color ? '<button class="link-btn danger" type="button" data-bg-remove="' + i + '">Remove background</button>' : "") +
+      "</div></div>";
+  }
+
+  function cleanBackground(bg) {
+    if (!bg || (!bg.image && !bg.color)) return undefined;
+    return { image: (bg.image || "").trim(), color: bg.color || "", strength: bg.strength === "medium" ? "medium" : "light" };
   }
 
   function saveSite(change, message, btn) {
@@ -786,7 +847,7 @@
       var byName = {};
       draft.forEach(function (e) { byName[e.name] = e; });
       d.editions = (d.editions || []).filter(function (e) { return byName[e.name] || state.site.editions.every(function (x) { return x.name !== e.name; }); })
-        .map(function (e) { var x = byName[e.name]; return x ? { name: e.name, description: x.description || "", pdf: drivePreview(x.pdf) } : e; });
+        .map(function (e) { var x = byName[e.name]; return x ? { name: e.name, description: x.description || "", pdf: drivePreview(x.pdf), background: cleanBackground(x.background) } : e; });
     }, "Update editions", $("#save-editions")).then(function () {
       state.edDraft = clone(state.site.editions);
       renderEditions();
@@ -896,7 +957,8 @@
       if (ev.target.id === "f-title" && !state.slugTouched) $("#f-slug").value = uniqueSlug(slugify(ev.target.value), state.current);
       if (ev.target.id === "f-slug") state.slugTouched = true;
       if (ev.target.id === "f-summary") updateCount();
-      if (ev.target.id === "f-image") updatePhoto();
+      if (ev.target.id === "f-image") { updatePhoto(); updateThumb(); }
+      if (ev.target.id === "f-thumb") updateThumb();
     });
     form.addEventListener("change", function () { state.dirty = true; });
     $("#cancel-btn").addEventListener("click", function () {
@@ -953,7 +1015,24 @@
     });
 
     $("#remove-photo").addEventListener("click", function () {
-      $("#f-image").value = ""; $("#f-caption").value = ""; state.dirty = true; updatePhoto();
+      $("#f-image").value = ""; $("#f-caption").value = ""; state.dirty = true; updatePhoto(); updateThumb();
+    });
+
+    $("#remove-thumb").addEventListener("click", function () {
+      $("#f-thumb").value = ""; state.dirty = true; updateThumb();
+    });
+
+    $("#f-thumb-file").addEventListener("change", function (ev) {
+      var file = ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      toast("Uploading thumbnail…");
+      uploadPhoto(file, ($("#f-slug").value || $("#f-title").value) + "-thumb", { square: true, max: 600 }).then(function (path) {
+        $("#f-thumb").value = path;
+        state.dirty = true;
+        updateThumb();
+        toast("Thumbnail uploaded. Remember to click <strong>Publish</strong>.");
+      }).catch(function (e) { toast(esc(friendlyError(e)), true); });
     });
 
     $("#f-photo-file").addEventListener("change", function (ev) {
@@ -965,6 +1044,7 @@
         $("#f-image").value = path;
         state.dirty = true;
         updatePhoto();
+        updateThumb();
         toast("Photo uploaded. Remember to click <strong>Publish</strong>.");
       }).catch(function (e) { toast(esc(friendlyError(e)), true); });
     });
@@ -988,13 +1068,45 @@
     // Editions
     $("#new-edition").addEventListener("click", addEdition);
     $("#save-editions").addEventListener("click", saveEditions);
+    function bgField(t) {
+      var b = t.getAttribute("data-bg");
+      if (b == null) return;
+      var ed = state.edDraft[+b];
+      ed.background = Object.assign({}, bgOf(ed));
+      ed.background[t.getAttribute("data-bgkey")] = t.value;
+      $('[data-bg-preview="' + b + '"]').setAttribute("style", bgPreviewStyle(ed.background));
+      $('[data-color-label="' + b + '"]').textContent = ed.background.color || "none";
+    }
     $("#edition-rows").addEventListener("input", function (ev) {
       var i = ev.target.getAttribute("data-ed");
       if (i != null) state.edDraft[+i][ev.target.getAttribute("data-key")] = ev.target.value;
+      bgField(ev.target);
+    });
+    $("#edition-rows").addEventListener("change", function (ev) {
+      bgField(ev.target);
+      var b = ev.target.getAttribute("data-bg-file");
+      if (b == null) return;
+      var file = ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      var ed = state.edDraft[+b];
+      toast("Uploading background…");
+      uploadPhoto(file, ed.name + "-background", { max: 2000 }).then(function (path) {
+        ed.background = Object.assign({}, bgOf(ed), { image: path });
+        renderEditions();
+        toast("Background uploaded. Click <strong>Save editions</strong> to use it.");
+      }).catch(function (e) { toast(esc(friendlyError(e)), true); });
     });
     $("#edition-rows").addEventListener("click", function (ev) {
       var t = ev.target;
-      if (t.hasAttribute("data-golive")) goLive(+t.getAttribute("data-golive"));
+      if (t.hasAttribute("data-bg-nocolor")) {
+        var ed1 = state.edDraft[+t.getAttribute("data-bg-nocolor")];
+        ed1.background = Object.assign({}, bgOf(ed1), { color: "" });
+        renderEditions();
+      } else if (t.hasAttribute("data-bg-remove")) {
+        delete state.edDraft[+t.getAttribute("data-bg-remove")].background;
+        renderEditions();
+      } else if (t.hasAttribute("data-golive")) goLive(+t.getAttribute("data-golive"));
       else if (t.hasAttribute("data-rename")) renameEdition(+t.getAttribute("data-rename"));
       else if (t.hasAttribute("data-remove-ed")) {
         var e = state.edDraft[+t.getAttribute("data-remove-ed")];

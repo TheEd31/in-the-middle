@@ -188,6 +188,79 @@
       "</div></footer>";
   }
 
+  // ---------- Edition background ----------
+
+  // Each edition can have a light background (a photo, a color, or both), set in the editor.
+  function applyBackground(site, editionName) {
+    var e = (site.editions || []).filter(function (x) { return x.name === editionName; })[0];
+    var bg = e && e.background;
+    if (!bg || (!bg.image && !bg.color)) return;
+    var b = document.body;
+    b.classList.add("has-edition-bg");
+    b.setAttribute("data-bg-strength", bg.strength === "medium" ? "medium" : "light");
+    if (/^#[0-9a-f]{3,8}$/i.test(bg.color || "")) b.style.setProperty("--edition-tint", bg.color);
+    if (bg.image) {
+      b.classList.add("has-bg-image");
+      // A url() inside a CSS variable resolves against style.css's folder, so make it a full address first.
+      var full = new URL(safeUrl(bg.image), location.href).href;
+      b.style.setProperty("--edition-image", 'url("' + full.replace(/["\\\n]/g, "") + '")');
+    }
+  }
+
+  // ---------- Story blocks (front page) ----------
+  // Four looks, like a newspaper front page:
+  //   feature  photo on top          wide  photo beside the text
+  //   thumb    small square photo    text  headline and summary only
+  // Editors can force a look per article ("look" in articles.json); otherwise the layout picks.
+
+  function hasPhoto(a) { return !!(a.image || a.thumbnail) && a.look !== "text"; }
+
+  function kindFor(a, preferred) {
+    if (!hasPhoto(a)) return "text";
+    if (a.look === "thumb") return "thumb";
+    if (a.look === "big") return preferred === "wide" ? "wide" : "feature";
+    return preferred;
+  }
+
+  // Small spots use the thumbnail if there is one; big spots use the main photo.
+  function photoFor(a, kind) {
+    return kind === "thumb" ? (a.thumbnail || a.image || "") : (a.image || a.thumbnail || "");
+  }
+
+  function story(site, a, preferred, opts) {
+    opts = opts || {};
+    var kind = kindFor(a, preferred), t = linkTarget(), href = articleUrl(a);
+    var src = kind === "text" ? "" : photoFor(a, kind);
+    var photo = src ? '<a class="story-photo" href="' + href + '"' + t + ' tabindex="-1" aria-hidden="true"><img src="' +
+      esc(safeUrl(src)) + '" alt="" loading="lazy"></a>' : "";
+    var text = '<div class="story-text">' +
+      (opts.kicker ? '<span class="kicker">' + esc(sectionName(site, a.section)) + "</span>" : "") +
+      '<a class="headline-link" href="' + href + '"' + t + "><h3>" + esc(a.title) + "</h3></a>" +
+      (a.summary ? "<p>" + esc(a.summary) + "</p>" : "") +
+      '<div class="byline">' + byline(a) + "</div></div>";
+    return '<article class="story story--' + kind + '">' + (kind === "thumb" ? text + photo : photo + text) + "</article>";
+  }
+
+  // Sections take turns between layouts, and a story with a photo leads its section,
+  // so the page doesn't look like one long grid.
+  function sectionBody(site, items, idx) {
+    var i = -1;
+    items.forEach(function (a, k) { if (i === -1 && hasPhoto(a) && a.look !== "thumb") i = k; });
+    if (i > 0) items = [items[i]].concat(items.slice(0, i), items.slice(i + 1));
+    var first = items[0], rest = items.slice(1);
+    var all = function (list, kind) { return list.map(function (a) { return story(site, a, kind); }).join(""); };
+
+    if (items.length === 1) return '<div class="lay lay-one">' + story(site, first, "wide") + "</div>";
+    if (items.length === 2) return '<div class="lay lay-two">' + story(site, first, "feature") + story(site, rest[0], "thumb") + "</div>";
+    if (idx % 2 === 0) {
+      var side = rest.slice(0, 4), more = rest.slice(4);
+      return '<div class="lay lay-split"><div class="lay-main">' + story(site, first, "feature") + '</div><div class="lay-side">' +
+        all(side, "thumb") + "</div></div>" + (more.length ? '<div class="lay lay-grid">' + all(more, "thumb") + "</div>" : "");
+    }
+    return '<div class="lay lay-wide">' + story(site, first, "wide") + '</div><div class="lay lay-grid">' +
+      rest.map(function (a, k) { return story(site, a, k % 3 === 1 ? "feature" : "thumb"); }).join("") + "</div>";
+  }
+
   // ---------- Front page ----------
 
   function renderHome(root, data) {
@@ -196,6 +269,14 @@
     var lead = current.filter(function (a) { return a.featured; })[0] || current[0];
     var rest = current.filter(function (a) { return a !== lead; });
     var t = linkTarget();
+    applyBackground(site, site.currentEdition);
+
+    // Previews beside the lead story. Big editions get more; small ones keep enough stories
+    // for the sections below.
+    var pool = rest.slice(), n = pool.length;
+    var counts = n >= 9 ? [2, 3] : n >= 4 ? [1, 2] : n >= 2 ? [1, 1] : [n, 0];
+    var left = pool.splice(0, counts[0]), right = pool.splice(0, counts[1]);
+    var onTop = [lead].concat(left, right);
 
     var html = "";
     html += '<div class="wrap">';
@@ -211,51 +292,51 @@
     if (!lead) {
       html += '<p class="status-msg">The ' + esc(site.currentEdition) + " edition is on its way. Check back soon!</p>";
     } else {
-      html += '<div class="lead-grid">';
-      html += '<article class="lead"><a class="headline-link" href="' + articleUrl(lead) + '"' + t + ">" + figure(lead) +
+      var leadPhoto = lead.look === "text" ? "" : (lead.image || lead.thumbnail || "");
+      html += '<div class="top' + (!left.length ? " solo" : !right.length ? " no-right" : "") + '">';
+      html += '<article class="lead"><a class="headline-link" href="' + articleUrl(lead) + '"' + t + ">" +
+        (leadPhoto ? '<figure><img src="' + esc(safeUrl(leadPhoto)) + '" alt="' + esc(lead.imageCaption || "") + '"></figure>' : "") +
         '<span class="kicker">' + esc(sectionName(site, lead.section) || "Top Story") + "</span>" +
         "<h2>" + esc(lead.title) + "</h2></a>" +
         (lead.summary ? '<p class="deck">' + esc(lead.summary) + "</p>" : "") +
         '<div class="byline">' + byline(lead) + "</div>" +
-        (!lead.image && excerpt(lead.body, 420) ? '<p class="lead-excerpt">' + esc(excerpt(lead.body, 420)) + "</p>" : "") +
+        (!leadPhoto && excerpt(lead.body, 420) ? '<p class="lead-excerpt">' + esc(excerpt(lead.body, 420)) + "</p>" : "") +
         '<a class="btn" href="' + articleUrl(lead) + '"' + t + ">Read the story &rarr;</a></article>";
-
-      html += '<aside class="rail"><h2>In this edition</h2><ol>' +
-        rest.slice(0, 5).map(function (a) {
-          return '<li><div><a class="headline-link" href="' + articleUrl(a) + '"' + t + "><h3>" + esc(a.title) + "</h3></a>" +
-            '<div class="byline">' + esc(sectionName(site, a.section)) + "</div></div></li>";
-        }).join("") + "</ol></aside>";
+      if (left.length) {
+        html += '<aside class="top-left" aria-label="More top stories">' +
+          left.map(function (a, k) { return story(site, a, k === 0 ? "feature" : "text", { kicker: true }); }).join("") + "</aside>";
+      }
+      if (right.length) {
+        html += '<aside class="top-right" aria-label="More headlines"><h2 class="col-label">More headlines</h2>' +
+          right.map(function (a) { return story(site, a, "thumb"); }).join("") + "</aside>";
+      }
       html += "</div>";
     }
 
+    var sectionIdx = 0;
     (site.sections || []).forEach(function (s) {
-      var items = rest.filter(function (a) { return a.section === s.id; });
+      var items = rest.filter(function (a) { return a.section === s.id && onTop.indexOf(a) === -1; });
+      var above = current.filter(function (a) { return a.section === s.id && onTop.indexOf(a) !== -1; });
       html += '<section class="section-block" id="' + esc(s.id) + '"><div class="section-head"><h2>' + esc(s.name) + "</h2>" +
         (s.description ? "<p>" + esc(s.description) + "</p>" : "") + "</div>";
-      if (!items.length) {
-        var leadHere = lead && lead.section === s.id;
-        html += '<p class="empty-section">' + (leadHere
-          ? "This edition's " + esc(s.name) + " story is the top story above."
-          : "No " + esc(s.name) + " stories this edition. Want to write one? <a href=\"#join\">Join the staff</a>.") + "</p>";
+      if (items.length) {
+        html += sectionBody(site, items, sectionIdx++);
+      } else if (above.length) {
+        // Its stories are all in the top area, so list them here too and the section link still leads somewhere.
+        html += '<ul class="also">' + above.map(function (a) {
+          return '<li><a href="' + articleUrl(a) + '"' + t + ">" + esc(a.title) + "</a></li>";
+        }).join("") + "</ul>";
       } else {
-        html += '<div class="card-grid">' + items.map(function (a) {
-          return '<article class="card"><a class="headline-link" href="' + articleUrl(a) + '"' + t + ">" + figure(a) + "<h3>" + esc(a.title) + "</h3></a>" +
-            (a.summary ? "<p>" + esc(a.summary) + "</p>" : "") +
-            '<div class="byline">' + byline(a) + "</div></article>";
-        }).join("") + "</div>";
+        html += '<p class="empty-section">No ' + esc(s.name) + ' stories this edition. Want to write one? <a href="#join">Join the staff</a>.</p>';
       }
       html += "</section>";
     });
 
     // Articles whose section was deleted still show up, so nothing silently disappears.
     var known = (site.sections || []).map(function (s) { return s.id; });
-    var orphans = rest.filter(function (a) { return known.indexOf(a.section) === -1; });
+    var orphans = rest.filter(function (a) { return known.indexOf(a.section) === -1 && onTop.indexOf(a) === -1; });
     if (orphans.length) {
-      html += '<section class="section-block"><div class="section-head"><h2>More Stories</h2></div><div class="card-grid">' +
-        orphans.map(function (a) {
-          return '<article class="card"><a class="headline-link" href="' + articleUrl(a) + '"' + t + "><h3>" + esc(a.title) + "</h3></a>" +
-            (a.summary ? "<p>" + esc(a.summary) + "</p>" : "") + '<div class="byline">' + byline(a) + "</div></article>";
-        }).join("") + "</div></section>";
+      html += '<section class="section-block"><div class="section-head"><h2>More Stories</h2></div>' + sectionBody(site, orphans, sectionIdx) + "</section>";
     }
 
     var join = site.join || {};
@@ -297,6 +378,7 @@
       return;
     }
 
+    applyBackground(site, a.edition);
     var html = top;
     html += '<article class="article"><header><span class="kicker">' + esc(sectionName(site, a.section) || a.edition) + "</span>" +
       "<h1>" + esc(a.title) + "</h1>" +

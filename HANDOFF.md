@@ -65,6 +65,8 @@ To fix a typo later, click the article in the list, change it, and click **Publi
 
 - **Main photo:** in the article form, click **Upload a photo**. It appears at the top of the article and on the front page. Add a caption saying who took it.
 - **Photos inside the article:** drag a photo into the article box, paste one, or click **Photo** in the toolbar. The photo lands where your cursor is, as a line like `![](images/2026-12-photo.jpg)`. To give it a caption, type the caption between the `[ ]` brackets.
+- **Thumbnail (optional):** the small square photo used in the narrower spots on the front page. If you skip it, the main photo is used. **Upload a thumbnail** crops the photo to a square from the middle, so upload one yourself when the important part of the main photo is off to the side.
+- **Front-page look:** leave it on **Automatic** and the front page mixes big photos, small thumbnails and headline-only stories by itself, so it never looks like a plain grid. Pick **Always a big photo**, **Always a small thumbnail** or **Headline only** to override that for one story.
 - Photos are shrunk automatically, so you can upload them straight from a phone or camera.
 - If a photo won't upload, save it as a JPG first. Some iPhone photos (HEIC) don't work in every browser.
 - Only use photos the newspaper took or has permission to use, and give credit in the caption.
@@ -94,6 +96,8 @@ Each edition (Fall, Holiday, Winter, Spring…) has its own set of articles. Rea
 1. Go to **Editions** and use **Start a new edition** to add it, for example `Winter 2027`. Readers can't see it yet.
 2. Publish the new articles with that edition picked in the **Edition** box. You can take your time: they won't show on the front page yet.
 3. When everything's ready, click **Put on front page** next to the new edition. The front page switches over, and last edition goes to the Archive.
+
+**Page background (optional):** each edition can have a light photo and/or color behind its pages (for example, snowflakes for the Holiday edition). In **Editions**, click **Upload background photo** or pick a **Color**, choose **Very light** or **A bit stronger**, then click **Save editions**. It's always faded so articles stay easy to read. **Remove background** takes it off.
 
 If the print version is a PDF, upload it to Google Drive, set sharing to **Anyone with the link can view**, and paste the link into that edition's **Print edition PDF** box. Then click **Save editions**.
 
@@ -136,6 +140,7 @@ Before the current editors leave, do this so next year's team isn't locked out:
 - `content/articles.json` holds every article. Article text is in Markdown.
 - `images/` holds uploaded photos.
 - `home-page.html`, `article.html` and `archive.html` are empty shells. `assets/site.js` fills them in from the two JSON files, and `assets/style.css` styles them.
+- Front-page layout: `renderHome` in `site.js` fills the side columns with the next stories, then `sectionBody` picks a different arrangement for each section (`lay-two`, `lay-split`, `lay-wide`…) based on how many stories it has and whether they have photos. Article fields `thumbnail` and `look` (`auto`/`big`/`thumb`/`text`) and an edition's `background` (`image`, `color`, `strength`) feed into it.
 - `editor.html` and `assets/editor.js` are the editor. It saves through the GitHub API using the editor's own token, so there's no server or password database to maintain.
 - The Google Site embeds `home-page.html`. Old article links (like `boston-trip.html`) forward to `article.html?a=boston-trip`.
 - If the repository moves to another account, update `"repo"` in `content/site.json`, re-enable GitHub Pages there, and update the Google Site embed and the links in this guide.
