@@ -1,0 +1,57 @@
+{
+  "name": "In the Middle",
+  "tagline": "The Episcopal Academy Middle School Newspaper",
+  "repo": "TheEd31/in-the-middle",
+  "branch": "main",
+  "currentEdition": "Spring 2026",
+  "editions": [
+    {
+      "name": "Spring 2026",
+      "description": "The end-of-year edition, with farewell notes from the 2025–2026 editors.",
+      "pdf": ""
+    },
+    {
+      "name": "Holiday 2025–26",
+      "description": "The Holiday 2025–2026 print edition, with colored holiday formatting.",
+      "pdf": "https://drive.google.com/file/d/1cpQL68lyHUJgwwSdEUjMMflS1yvIMx9U/preview"
+    },
+    {
+      "name": "Fall 2025",
+      "description": "The Fall 2025 print edition.",
+      "pdf": "https://drive.google.com/file/d/1cjfBPSunXfOYk93CLOhfkrnsHFZwVOmZ/preview"
+    }
+  ],
+  "sections": [
+    {
+      "id": "news",
+      "name": "News & Features",
+      "description": "Campus news, trips, student achievements, and the Council Corner."
+    },
+    {
+      "id": "arts",
+      "name": "Arts & Culture",
+      "description": "Theater, art shows, concerts, and creative student work."
+    },
+    {
+      "id": "sports",
+      "name": "Sports & Athletics",
+      "description": "Scores, team highlights, and spotlights on MS athletes."
+    },
+    {
+      "id": "fun",
+      "name": "Fun & Games",
+      "description": "Puzzles, playlists, polls, and everything else."
+    }
+  ],
+  "staff": [
+    { "role": "Faculty Advisor", "name": "Ms. McGill" },
+    { "role": "Faculty Advisor", "name": "Ms. Silberman" },
+    { "role": "Editor-in-Chief", "name": "Sara Adibi" }
+  ],
+  "join": {
+    "text": "We're always looking for writers, photographers, and editors to help cover everything happening around the Middle School. No experience needed!",
+    "contactName": "Ms. McGill",
+    "contactEmail": "mmcgill@episcopalacademy.org"
+  },
+  "oldArticlesUrl": "https://github.com/TheEd31/InTheMiddleArchive"
+}

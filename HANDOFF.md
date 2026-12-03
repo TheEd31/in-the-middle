@@ -1,0 +1,141 @@
+# The In the Middle editor guide
+
+This guide is for whoever runs the **In the Middle** website next. You don't need to know any code. Everything is done from the editor page:
+
+**https://theed31.github.io/in-the-middle/editor.html**
+
+The website is shown inside the newspaper's Google Site. When you publish something in the editor, it shows up there automatically, usually within a minute or two.
+
+---
+
+## First-time setup (about 5 minutes)
+
+You only do this once. The editor uses GitHub (where the website is stored) to know who's allowed to make changes.
+
+### 1. Get a GitHub account
+
+Sign up for free at [github.com/signup](https://github.com/signup). Your school email is fine.
+
+### 2. Get added to the website
+
+Send your GitHub username to whoever runs the site now (or to the newspaper's faculty advisor). They add you like this:
+
+1. Open [the website's settings on GitHub](https://github.com/TheEd31/in-the-middle/settings/access).
+2. Click **Add people**, type your username, and send the invite.
+
+GitHub emails you an invitation. **Accept it.** If you skip this step, the editor will say your account can't edit the site.
+
+### 3. Make your access token
+
+The editor needs a "token" to save changes for you. It's like a password made only for this.
+
+1. Go to [github.com/settings/tokens/new](https://github.com/settings/tokens/new). This is the **classic** token page.
+2. In **Note**, type `In the Middle editor`.
+3. For **Expiration**, pick **Custom** and choose the last day of the school year.
+4. Under **Select scopes**, check only **public_repo**. Leave everything else unchecked.
+5. Scroll down and click **Generate token**.
+6. Copy the token (it starts with `ghp_`). GitHub only shows it once.
+
+> Treat the token like a password. Don't share it, post it, or put it in a Google Doc. If it ever leaks, delete it on the same GitHub page and make a new one.
+
+### 4. Sign in
+
+Open the editor page, paste your token, and click **Sign in**. If you check "Keep me signed in", you won't have to paste it again on that computer. Don't check it on a shared computer.
+
+---
+
+## Publishing an article
+
+1. Click **Articles**, then **+ New article**.
+2. Fill in the **Headline**, **Section**, **Written by** (for example `Jane Doe ’31 and John Smith ’32`), and a one- or two-sentence **Summary**. The summary appears on the front page.
+3. Make sure **Edition** is the edition the article belongs to.
+4. Paste the article into the **Article** box. Copy it straight from the writer's Google Doc. Bold, italics, headings, bullet lists and links carry over.
+5. Click **Preview** to see how it will look.
+6. Click **Publish**. It's on the site in about a minute.
+
+To fix a typo later, click the article in the list, change it, and click **Publish changes**.
+
+**Top story:** check "Make this the top story" on one article per edition. It goes at the top of the front page in large type.
+
+**Order:** use the ▲ ▼ arrows in the article list to change the order on the front page, then click **Save order**.
+
+---
+
+## Photos
+
+- **Main photo:** in the article form, click **Upload a photo**. It appears at the top of the article and on the front page. Add a caption saying who took it.
+- **Photos inside the article:** drag a photo into the article box, paste one, or click **Photo** in the toolbar. The photo lands where your cursor is, as a line like `![](images/2026-12-photo.jpg)`. To give it a caption, type the caption between the `[ ]` brackets.
+- Photos are shrunk automatically, so you can upload them straight from a phone or camera.
+- If a photo won't upload, save it as a JPG first. Some iPhone photos (HEIC) don't work in every browser.
+- Only use photos the newspaper took or has permission to use, and give credit in the caption.
+
+---
+
+## Formatting cheat sheet
+
+You can use the toolbar buttons, or type these yourself:
+
+- `**bold**` makes **bold**
+- `*italic*` makes *italic*
+- `## Heading` on its own line makes a subheading
+- `- item` on each line makes a bullet list
+- `> quote` makes an indented quote
+- `---` on its own line makes a divider
+- `[link text](https://example.com)` makes a link
+
+Leave a **blank line between paragraphs**.
+
+---
+
+## Starting a new edition
+
+Each edition (Fall, Holiday, Winter, Spring…) has its own set of articles. Readers only see the **current** edition on the front page. Older editions move to the Archive page automatically.
+
+1. Go to **Editions** and use **Start a new edition** to add it, for example `Winter 2027`. Readers can't see it yet.
+2. Publish the new articles with that edition picked in the **Edition** box. You can take your time: they won't show on the front page yet.
+3. When everything's ready, click **Put on front page** next to the new edition. The front page switches over, and last edition goes to the Archive.
+
+If the print version is a PDF, upload it to Google Drive, set sharing to **Anyone with the link can view**, and paste the link into that edition's **Print edition PDF** box. Then click **Save editions**.
+
+---
+
+## Each fall: update the staff
+
+Go to **Staff & sections**:
+
+- Update the **staff list** (advisors, Editor-in-Chief, and so on).
+- Update the **Join the staff** message and the contact email.
+- Click **Save staff & sections**.
+
+---
+
+## End-of-year handoff checklist
+
+Before the current editors leave, do this so next year's team isn't locked out:
+
+1. Have next year's editors do **First-time setup** above, and add each of them on [the access page](https://github.com/TheEd31/in-the-middle/settings/access).
+2. Sit with them while they publish one test article, then delete it.
+3. Remove editors who are leaving from the access page.
+4. Make sure the faculty advisor can also reach the GitHub account that owns the site. If that student graduates and disappears, nobody can add new editors. Moving the site to a school or club GitHub account (for example the EA Coding Club) is the safest long-term fix.
+
+---
+
+## Troubleshooting
+
+- **"That token didn't work"**: you may have copied only part of it, or it expired. Make a new one (step 3) and sign in again.
+- **"That account can't edit the site yet"**: you haven't been added, or you haven't accepted the email invitation yet.
+- **I published but the site didn't change**: wait two minutes and refresh. The Google Site can take a little longer than the direct link.
+- **Someone else was editing at the same time**: that's fine. The editor saves only your article, so you won't erase each other's work. Don't edit the *same* article at the same time, though.
+- **I deleted something by mistake**: everything is saved in GitHub's history. Ask someone comfortable with GitHub to restore it from the history of `content/articles.json`.
+
+---
+
+## For whoever maintains the code
+
+- `content/site.json` holds the edition list, the current edition, sections, staff, and the join box.
+- `content/articles.json` holds every article. Article text is in Markdown.
+- `images/` holds uploaded photos.
+- `home-page.html`, `article.html` and `archive.html` are empty shells. `assets/site.js` fills them in from the two JSON files, and `assets/style.css` styles them.
+- `editor.html` and `assets/editor.js` are the editor. It saves through the GitHub API using the editor's own token, so there's no server or password database to maintain.
+- The Google Site embeds `home-page.html`. Old article links (like `boston-trip.html`) forward to `article.html?a=boston-trip`.
+- If the repository moves to another account, update `"repo"` in `content/site.json`, re-enable GitHub Pages there, and update the Google Site embed and the links in this guide.
