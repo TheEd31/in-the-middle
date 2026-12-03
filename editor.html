@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex">
+  <title>Editor | In the Middle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,300;0,400;0,700;0,900;1,300;1,400&family=Open+Sans:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/editor.css">
+  <script src="assets/site.js" defer></script>
+  <script src="assets/editor.js" defer></script>
+</head>
+<!-- The editor for In the Middle. Editors sign in with a GitHub token, and every change is saved
+     as a commit to content/site.json or content/articles.json. See HANDOFF.md. -->
+<body class="editor-body">
+
+  <!-- Sign-in -->
+  <section id="signin" class="signin" hidden>
+    <div class="signin-card">
+      <div class="mini-mast">In <em>the</em> Middle</div>
+      <h1>Editor sign-in</h1>
+      <p>Paste your GitHub access token to start editing. Never have one? Read <a href="#help" data-view="help">how to get set up</a> first. It takes about five minutes.</p>
+      <form id="signin-form">
+        <label for="token">GitHub access token</label>
+        <input id="token" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_..." required>
+        <label class="check"><input id="remember" type="checkbox" checked> Keep me signed in on this computer</label>
+        <button class="btn" type="submit">Sign in</button>
+        <p class="form-error" id="signin-error" role="alert"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- Editor app -->
+  <div id="app-shell" hidden>
+    <header class="ed-header">
+      <div class="ed-header-in">
+        <a class="mini-mast" href="home-page.html" target="_blank" rel="noopener">In <em>the</em> Middle <span>Editor</span></a>
+        <nav class="ed-tabs" aria-label="Editor sections">
+          <a href="#articles" data-view="articles">Articles</a>
+          <a href="#editions" data-view="editions">Editions</a>
+          <a href="#settings" data-view="settings">Staff &amp; sections</a>
+          <a href="#help" data-view="help">Help</a>
+        </nav>
+        <div class="ed-user">
+          <span id="who"></span>
+          <button type="button" class="link-btn" id="signout">Sign out</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="ed-main">
+
+      <!-- Articles -->
+      <section class="view" data-view-panel="articles" hidden>
+        <div class="art-layout">
+          <aside class="art-list">
+            <div class="art-list-head">
+              <select id="edition-filter" aria-label="Show articles from"></select>
+              <button class="btn small" id="new-article" type="button">+ New article</button>
+            </div>
+            <ul id="article-list"></ul>
+            <div class="order-bar" id="order-bar" hidden>
+              <span>Order changed</span>
+              <button class="btn small" id="save-order" type="button">Save order</button>
+            </div>
+            <p class="hint">Use the arrows to choose the order stories appear on the front page.</p>
+          </aside>
+
+          <div class="art-form-wrap">
+            <div class="empty-state" id="no-article">
+              <h2>Pick an article to edit</h2>
+              <p>Or start a new one with <strong>+ New article</strong>. Writers can draft in Google Docs, and you can paste their text straight into the article box.</p>
+            </div>
+
+            <form id="article-form" class="ed-form" hidden>
+              <div class="form-top">
+                <h2 id="form-title">New article</h2>
+                <a id="view-live" class="link-btn" target="_blank" rel="noopener" hidden>View on site &nearr;</a>
+              </div>
+
+              <label for="f-title">Headline</label>
+              <input id="f-title" required maxlength="140" placeholder="The Sixth-Grade Boston Trip">
+
+              <div class="row two">
+                <div>
+                  <label for="f-section">Section</label>
+                  <select id="f-section"></select>
+                </div>
+                <div>
+                  <label for="f-edition">Edition</label>
+                  <select id="f-edition"></select>
+                </div>
+              </div>
+
+              <label for="f-authors">Written by</label>
+              <input id="f-authors" placeholder="Jane Doe ’31 and John Smith ’32">
+
+              <label for="f-summary">Summary <span class="count" id="summary-count"></span></label>
+              <textarea id="f-summary" rows="2" maxlength="260" placeholder="One or two sentences that make people want to read it. Shown on the front page."></textarea>
+
+              <div class="row two">
+                <div>
+                  <label for="f-date">Date</label>
+                  <input id="f-date" type="date">
+                </div>
+                <div>
+                  <label for="f-slug">Web address</label>
+                  <div class="slug-field"><span>article.html?a=</span><input id="f-slug" pattern="[a-z0-9-]+" maxlength="60" required></div>
+                </div>
+              </div>
+
+              <label class="check"><input id="f-featured" type="checkbox"> Make this the top story on the front page</label>
+
+              <fieldset class="photo-field">
+                <legend>Main photo <span class="optional">(optional)</span></legend>
+                <div class="photo-row">
+                  <div class="photo-preview" id="photo-preview"><span>No photo</span></div>
+                  <div class="photo-controls">
+                    <label class="btn small ghost file-btn">Upload a photo<input type="file" id="f-photo-file" accept="image/*"></label>
+                    <button type="button" class="link-btn" id="remove-photo">Remove photo</button>
+                    <label for="f-image">or paste a link to an image</label>
+                    <input id="f-image" placeholder="https://... or images/photo.jpg">
+                    <label for="f-caption">Caption / who took it</label>
+                    <input id="f-caption" placeholder="Photo by Jane Doe ’31">
+                  </div>
+                </div>
+              </fieldset>
+
+              <div class="body-head">
+                <label for="f-body">Article</label>
+                <div class="seg" role="tablist">
+                  <button type="button" role="tab" class="on" data-mode="write">Write</button>
+                  <button type="button" role="tab" data-mode="preview">Preview</button>
+                </div>
+              </div>
+              <div class="toolbar" id="toolbar" aria-label="Formatting">
+                <button type="button" data-fmt="bold" title="Bold"><b>B</b></button>
+                <button type="button" data-fmt="italic" title="Italic"><i>I</i></button>
+                <button type="button" data-fmt="heading" title="Subheading">H</button>
+                <button type="button" data-fmt="quote" title="Quote">&ldquo;&rdquo;</button>
+                <button type="button" data-fmt="list" title="Bullet list">&bull; List</button>
+                <button type="button" data-fmt="divider" title="Divider">&mdash;</button>
+                <button type="button" data-fmt="link" title="Link">Link</button>
+                <label class="tb-file" title="Add a photo inside the article">Photo<input type="file" id="inline-photo" accept="image/*"></label>
+              </div>
+              <textarea id="f-body" rows="22" placeholder="Paste the article from Google Docs, or type it here.&#10;&#10;Leave a blank line between paragraphs."></textarea>
+              <div id="body-preview" class="body-preview prose" hidden></div>
+              <p class="hint">Paste from Google Docs and bold, italics, headings, lists and links carry over. To add photos inside the article, drag them into the box, paste them, or use the <strong>Photo</strong> button. Photos are resized automatically.</p>
+
+              <div class="form-actions">
+                <button class="btn" type="submit" id="publish-btn">Publish</button>
+                <button class="btn ghost" type="button" id="cancel-btn">Discard changes</button>
+                <span class="spacer"></span>
+                <button class="link-btn danger" type="button" id="delete-btn">Delete article</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- Editions -->
+      <section class="view narrow" data-view-panel="editions" hidden>
+        <h2 class="view-title">Editions</h2>
+        <p class="view-intro">The front page shows the <strong>current edition</strong>. When you start a new one, last edition's articles move to the Archive page automatically. Nothing is deleted.</p>
+
+        <div class="panel">
+          <h3>Start a new edition</h3>
+          <div class="row two">
+            <div>
+              <label for="ne-name">Name</label>
+              <input id="ne-name" placeholder="Winter 2027">
+            </div>
+            <div>
+              <label for="ne-desc">Short description <span class="optional">(optional)</span></label>
+              <input id="ne-desc" placeholder="Holiday traditions, winter sports, and more.">
+            </div>
+          </div>
+          <button class="btn" type="button" id="new-edition">Start this edition</button>
+          <p class="hint">Do this once the first article of the new edition is ready, so the front page is never empty.</p>
+        </div>
+
+        <h3 class="sub">All editions</h3>
+        <div id="edition-rows"></div>
+        <div class="form-actions">
+          <button class="btn" type="button" id="save-editions">Save editions</button>
+        </div>
+      </section>
+
+      <!-- Settings -->
+      <section class="view narrow" data-view-panel="settings" hidden>
+        <h2 class="view-title">Staff &amp; sections</h2>
+
+        <div class="panel">
+          <h3>Staff list</h3>
+          <p class="hint">Shown in the “Join the staff” box on the front page. Update it each fall.</p>
+          <div id="staff-rows"></div>
+          <button class="link-btn" type="button" id="add-staff">+ Add person</button>
+        </div>
+
+        <div class="panel">
+          <h3>Join the staff box</h3>
+          <label for="s-join">Message</label>
+          <textarea id="s-join" rows="3"></textarea>
+          <div class="row two">
+            <div><label for="s-contact-name">Contact name</label><input id="s-contact-name"></div>
+            <div><label for="s-contact-email">Contact email</label><input id="s-contact-email" type="email"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <h3>Sections</h3>
+          <p class="hint">The front page groups articles into these sections, in this order.</p>
+          <div id="section-rows"></div>
+          <button class="link-btn" type="button" id="add-section">+ Add section</button>
+        </div>
+
+        <div class="panel">
+          <h3>Newspaper name</h3>
+          <div class="row two">
+            <div><label for="s-name">Name</label><input id="s-name"></div>
+            <div><label for="s-tagline">Tagline</label><input id="s-tagline"></div>
+          </div>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn" type="button" id="save-settings">Save staff &amp; sections</button>
+        </div>
+      </section>
+
+      <!-- Help (works before sign-in too) -->
+      <section class="view narrow" data-view-panel="help" hidden>
+        <p><button type="button" class="link-btn" id="help-back" hidden>&larr; Back to sign-in</button></p>
+        <div id="help-body" class="prose help-prose"><p>Loading the guide&hellip;</p></div>
+      </section>
+    </main>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+</body>
+</html>
