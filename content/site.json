@@ -6,6 +6,11 @@
   "currentEdition": "Spring 2026",
   "editions": [
     {
+      "name": "Fall 2026",
+      "description": "The Fall 2026 print edition.",
+      "pdf": ""
+    },
+    {
       "name": "Spring 2026",
       "description": "The end-of-year edition, with farewell notes from the 2025–2026 editors.",
       "pdf": ""
@@ -44,9 +49,18 @@
     }
   ],
   "staff": [
-    { "role": "Faculty Advisor", "name": "Ms. McGill" },
-    { "role": "Faculty Advisor", "name": "Ms. Silberman" },
-    { "role": "Editor-in-Chief", "name": "Sara Adibi" }
+    {
+      "role": "Faculty Advisor",
+      "name": "Ms. McGill"
+    },
+    {
+      "role": "Faculty Advisor",
+      "name": "Ms. Silberman"
+    },
+    {
+      "role": "Editor-in-Chief",
+      "name": "Sara Adibi"
+    }
   ],
   "join": {
     "text": "We're always looking for writers, photographers, and editors to help cover everything happening around the Middle School. No experience needed!",
