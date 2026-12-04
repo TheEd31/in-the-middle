@@ -43,6 +43,7 @@
         <nav class="ed-tabs" aria-label="Editor sections">
           <a href="#articles" data-view="articles">Articles</a>
           <a href="#editions" data-view="editions">Editions</a>
+          <a href="#archive" data-view="archive">Archive</a>
           <a href="#settings" data-view="settings">Staff &amp; sections</a>
           <a href="#help" data-view="help">Help</a>
         </nav>
@@ -206,6 +207,42 @@
         <div id="edition-rows"></div>
         <div class="form-actions">
           <button class="btn" type="button" id="save-editions">Save editions</button>
+        </div>
+      </section>
+
+      <!-- Archive -->
+      <section class="view narrow" data-view-panel="archive" hidden>
+        <h2 class="view-title">Archive</h2>
+        <p class="view-intro">The <a href="archive.html" target="_blank" rel="noopener">Archive page</a> lists the current edition and every past one. Editions move here on their own when you put a new one on the front page. Use this page to tidy it up.</p>
+
+        <div class="panel">
+          <h3>Archive page text</h3>
+          <label for="ar-intro">Intro <span class="optional">(optional)</span></label>
+          <textarea id="ar-intro" rows="2" maxlength="400" placeholder="Every edition of In the Middle. Read past stories online, or open the print edition as it was handed out."></textarea>
+          <label>Links to older material <span class="optional">(shown at the bottom, e.g. the old site or a Google Drive folder)</span></label>
+          <div id="ar-links"></div>
+          <button class="link-btn" type="button" id="ar-add-link">+ Add link</button>
+        </div>
+
+        <h3 class="sub">Editions on the Archive page</h3>
+        <p class="hint">Newest at the top. Use the arrows to change the order, or untick “Show” to hide an edition without deleting it.</p>
+        <div id="ar-rows"></div>
+
+        <div class="panel">
+          <h3>Add an older print edition</h3>
+          <p class="hint">For print editions from before this website, like a PDF from 2024. It's added at the bottom of the list.</p>
+          <div class="row two">
+            <div><label for="ao-name">Name</label><input id="ao-name" placeholder="Spring 2024"></div>
+            <div><label for="ao-pdf">Print edition PDF (Google Drive link)</label><input id="ao-pdf" placeholder="https://drive.google.com/file/d/..."></div>
+          </div>
+          <label for="ao-desc">Short description <span class="optional">(optional)</span></label>
+          <input id="ao-desc" placeholder="The Spring 2024 print edition.">
+          <button class="btn ghost" type="button" id="ao-add">Add to the list</button>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn" type="button" id="save-archive">Save archive</button>
+          <span class="hint" id="ar-dirty" hidden>You have unsaved changes.</span>
         </div>
       </section>
 

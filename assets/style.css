@@ -740,6 +740,13 @@ a { color: inherit; }
 
 .edition .actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
+.archive-links { margin-top: 36px; padding-top: 18px; border-top: 3px double var(--rule); }
+.archive-links h2 { margin: 0 0 8px; font: 800 12px/1.4 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); }
+.archive-links ul { list-style: none; margin: 0; padding: 0; }
+.archive-links li { padding: 8px 0; border-bottom: 1px solid var(--rule); }
+.archive-links a { font-family: var(--serif); font-weight: 700; color: var(--navy); text-decoration: none; }
+.archive-links a:hover { text-decoration: underline; }
+
 .badge {
   display: inline-block;
   margin-left: 10px;
