@@ -217,7 +217,7 @@
     var parts = hash.split("/");
     var view = parts[0] || "articles";
     if (!state.login && view !== "help") { showSignin(); return; }
-    if (["articles", "editions", "settings", "help"].indexOf(view) === -1) view = "articles";
+    if (["articles", "editions", "archive", "settings", "help"].indexOf(view) === -1) view = "articles";
 
     $$("[data-view-panel]").forEach(function (p) { p.hidden = p.getAttribute("data-view-panel") !== view; });
     $$(".ed-tabs a").forEach(function (a) { a.classList.toggle("on", a.getAttribute("data-view") === view); });
@@ -231,8 +231,12 @@
       renderList();
       if (parts[1] && parts[1] !== state.current) openArticle(decodeURIComponent(parts[1]), true);
     } else if (view === "editions") {
-      if (!state.edDraft) state.edDraft = clone(state.site.editions);
+      if (!state.edDraft) resetEdDraft();
       renderEditions();
+    } else if (view === "archive") {
+      if (!state.edDraft) resetEdDraft();
+      if (!state.arDraft) resetArDraft();
+      renderArchive();
     } else if (view === "settings") {
       if (!state.setDraft) state.setDraft = clone({ staff: state.site.staff || [], sections: state.site.sections, join: state.site.join || {}, name: state.site.name, tagline: state.site.tagline });
       renderSettings();
@@ -726,7 +730,7 @@
       var n = articleCount(e.name), isCur = e.name === cur, isUp = upcoming.indexOf(e.name) !== -1;
       return '<div class="edition-card' + (isCur ? " current" : "") + '"><header><div><h4>' + esc(e.name) +
         (isCur ? ' <span class="badge">On the front page</span>' : isUp ? ' <span class="badge">Not live yet</span>' : "") + "</h4>" +
-        '<span class="meta">' + n + " article" + (n === 1 ? "" : "s") + (isCur || isUp ? "" : " &middot; in the Archive") + "</span></div>" +
+        '<span class="meta">' + n + " article" + (n === 1 ? "" : "s") + (isCur || isUp ? "" : e.hidden ? " &middot; hidden from the Archive" : " &middot; in the Archive") + "</span></div>" +
         '<div class="row-actions">' +
         (isUp ? '<button class="btn small" type="button" data-golive="' + i + '">Put on front page</button>' : "") +
         '<button class="link-btn" type="button" data-rename="' + i + '">Rename</button>' +
@@ -801,7 +805,7 @@
       d.editions.unshift({ name: name, description: desc, pdf: "" });
     }, "Add edition: " + name, $("#new-edition")).then(function () {
       $("#ne-name").value = ""; $("#ne-desc").value = "";
-      state.edDraft = clone(state.site.editions);
+      resetEdDraft();
       renderEditions();
       toast("Added the " + esc(name) + " edition. Write its articles now (choose “" + esc(name) + "” as their edition). When they're ready, click <strong>Put on front page</strong>.");
     }).catch(function () {});
@@ -812,7 +816,7 @@
     var n = articleCount(name);
     if (!confirm("Put the " + name + " edition on the front page now?\n\nIt has " + n + " article" + (n === 1 ? "" : "s") + ". The " + state.site.currentEdition + " edition will move to the Archive.")) return;
     saveSite(function (d) { d.currentEdition = name; }, "Make " + name + " the current edition").then(function () {
-      state.edDraft = clone(state.site.editions);
+      resetEdDraft();
       state.filter = name;
       renderEditions();
       toast("The " + esc(name) + " edition is now on the front page." + liveNote());
@@ -835,6 +839,7 @@
       }, "Rename edition " + old + " to " + name);
     }).then(function () {
       state.edDraft[i].name = name;
+      state.edKnown = (state.edKnown || []).map(function (n) { return n === old ? name : n; });
       if (state.filter === old) state.filter = name;
       renderEditions();
       toast("Renamed to " + esc(name) + ".");
@@ -844,14 +849,122 @@
   function saveEditions() {
     var draft = state.edDraft;
     saveSite(function (d) {
-      var byName = {};
-      draft.forEach(function (e) { byName[e.name] = e; });
-      d.editions = (d.editions || []).filter(function (e) { return byName[e.name] || state.site.editions.every(function (x) { return x.name !== e.name; }); })
-        .map(function (e) { var x = byName[e.name]; return x ? { name: e.name, description: x.description || "", pdf: drivePreview(x.pdf), background: cleanBackground(x.background) } : e; });
+      d.editions = mergeEditions(d.editions || [], draft);
     }, "Update editions", $("#save-editions")).then(function () {
-      state.edDraft = clone(state.site.editions);
+      resetEdDraft();
       renderEditions();
       toast("Editions saved." + liveNote());
+    }).catch(function () {});
+  }
+
+  function resetEdDraft() {
+    state.edDraft = clone(state.site.editions);
+    state.edKnown = state.site.editions.map(function (e) { return e.name; });
+  }
+
+  // Put the edited edition list (state.edDraft) on top of the newest copy from GitHub.
+  // Editions someone else added or removed in the meantime are left as they are.
+  function mergeEditions(server, draft) {
+    var known = {}, inDraft = {}, byName = {};
+    (state.edKnown || []).forEach(function (n) { known[n] = true; });
+    draft.forEach(function (x) { inDraft[x.name] = true; });
+    server.forEach(function (e) { byName[e.name] = e; });
+    var curAt = server.map(function (e) { return e.name; }).indexOf(state.site.currentEdition);
+    var before = [], after = [];
+    server.forEach(function (e, i) {
+      if (!known[e.name] && !inDraft[e.name]) (curAt !== -1 && i > curAt ? after : before).push(e);
+    });
+    var mine = [];
+    draft.forEach(function (x) {
+      var e = byName[x.name];
+      if (!e && known[x.name]) return; // someone else removed it
+      var y = Object.assign({}, e || {}, { name: x.name, description: x.description || "", pdf: drivePreview(x.pdf) });
+      var bg = cleanBackground(x.background);
+      if (bg) y.background = bg; else delete y.background;
+      if (x.hidden) y.hidden = true; else delete y.hidden;
+      mine.push(y);
+    });
+    return before.concat(mine, after);
+  }
+
+  // ---------- Archive ----------
+
+  function resetArDraft() {
+    state.arDraft = { intro: state.site.archiveIntro || "", links: clone(window.ITM.archiveLinks(state.site)) };
+    state.arDirty = false;
+  }
+
+  function arDirty() {
+    state.arDirty = true;
+    $("#ar-dirty").hidden = false;
+  }
+
+  function renderArchive() {
+    var d = state.arDraft, eds = state.edDraft;
+    var cur = eds.map(function (e) { return e.name; }).indexOf(state.site.currentEdition);
+    if (cur < 0) cur = 0;
+    $("#ar-intro").value = d.intro;
+    $("#ar-links").innerHTML = d.links.map(function (l, i) {
+      return '<div class="edit-row link-row"><div><label>Text</label><input data-link="' + i + '" data-key="label" value="' + esc(l.label || "") + '" placeholder="Web articles from 2025 (the old site)"></div>' +
+        '<div><label>Link</label><input data-link="' + i + '" data-key="url" value="' + esc(l.url || "") + '" placeholder="https://..."></div>' +
+        '<div class="row-actions"><button class="link-btn danger" type="button" data-remove-link="' + i + '">Remove</button></div></div>';
+    }).join("") || '<p class="hint">No links yet.</p>';
+
+    var last = eds.length - 1;
+    $("#ar-rows").innerHTML = eds.slice(cur).map(function (e, k) {
+      var i = cur + k, isCur = i === cur, n = articleCount(e.name);
+      return '<div class="edition-card ar-card' + (isCur ? " current" : "") + (e.hidden && !isCur ? " is-hidden" : "") + '"><header>' +
+        (isCur ? '<span class="move"></span>' :
+          '<span class="move"><button type="button" data-ar-move="-1" data-i="' + i + '"' + (i === cur + 1 ? " disabled" : "") + ' aria-label="Move up">&#9650;</button>' +
+          '<button type="button" data-ar-move="1" data-i="' + i + '"' + (i === last ? " disabled" : "") + ' aria-label="Move down">&#9660;</button></span>') +
+        '<div class="ar-title"><h4>' + esc(e.name) + (isCur ? ' <span class="badge">On the front page</span>' : "") + "</h4>" +
+        '<span class="meta">' + (n ? '<a href="#articles" data-ar-articles="' + i + '">' + n + " article" + (n === 1 ? "" : "s") + "</a>" : "No web articles") +
+        (e.pdf ? " &middot; print PDF" : "") + "</span></div>" +
+        '<div class="row-actions">' +
+        (isCur ? '<span class="meta">Always shown</span>' :
+          '<label class="check"><input type="checkbox" data-ar-show="' + i + '"' + (e.hidden ? "" : " checked") + "> Show</label>" +
+          (n ? "" : '<button class="link-btn danger" type="button" data-ar-remove="' + i + '">Remove</button>')) +
+        "</div></header>" +
+        '<div class="row two"><div><label>Description</label><input data-ar="' + i + '" data-key="description" value="' + esc(e.description || "") + '"></div>' +
+        '<div><label>Print edition PDF (Google Drive link)</label><input data-ar="' + i + '" data-key="pdf" placeholder="https://drive.google.com/file/d/..." value="' + esc(e.pdf || "") + '"></div></div>' +
+        "</div>";
+    }).join("");
+    $("#ar-dirty").hidden = !state.arDirty;
+  }
+
+  function addOldEdition() {
+    var name = $("#ao-name").value.trim(), pdf = $("#ao-pdf").value.trim(), desc = $("#ao-desc").value.trim();
+    if (!name) { toast("Give the edition a name, like “Spring 2024”.", true); return; }
+    var taken = state.edDraft.concat(state.site.editions).some(function (e) { return e.name.toLowerCase() === name.toLowerCase(); });
+    if (taken) { toast("There's already an edition called " + esc(name) + ".", true); return; }
+    state.edDraft.push({ name: name, description: desc, pdf: drivePreview(pdf) });
+    $("#ao-name").value = ""; $("#ao-pdf").value = ""; $("#ao-desc").value = "";
+    arDirty();
+    renderArchive();
+    toast("Added " + esc(name) + " to the bottom of the list. Click <strong>Save archive</strong> to make it final.");
+  }
+
+  function cleanLinks(links) {
+    return links.map(function (l) {
+      var url = (l.url || "").trim();
+      if (url && !/^(https?:|mailto:)/i.test(url) && !/^[\w.\/-]+\.html/i.test(url)) url = "https://" + url.replace(/^\/+/, "");
+      return { label: (l.label || "").trim(), url: url };
+    }).filter(function (l) { return l.url; });
+  }
+
+  function saveArchive() {
+    var draft = state.edDraft, ar = state.arDraft;
+    saveSite(function (d) {
+      d.editions = mergeEditions(d.editions || [], draft);
+      var intro = ar.intro.trim();
+      if (intro) d.archiveIntro = intro; else delete d.archiveIntro;
+      d.archiveLinks = cleanLinks(ar.links);
+      delete d.oldArticlesUrl;
+    }, "Update archive", $("#save-archive")).then(function () {
+      resetEdDraft();
+      resetArDraft();
+      renderArchive();
+      toast("Archive saved." + liveNote() + ' <a href="archive.html" target="_blank" rel="noopener">View</a>');
     }).catch(function () {});
   }
 
@@ -1117,6 +1230,55 @@
         }
       }
     });
+
+    // Archive
+    $("#ar-intro").addEventListener("input", function (ev) { state.arDraft.intro = ev.target.value; arDirty(); });
+    $("#ar-add-link").addEventListener("click", function () { state.arDraft.links.push({ label: "", url: "" }); arDirty(); renderArchive(); });
+    $("#ar-links").addEventListener("input", function (ev) {
+      var i = ev.target.getAttribute("data-link");
+      if (i != null) { state.arDraft.links[+i][ev.target.getAttribute("data-key")] = ev.target.value; arDirty(); }
+    });
+    $("#ar-links").addEventListener("click", function (ev) {
+      var i = ev.target.getAttribute("data-remove-link");
+      if (i != null) { state.arDraft.links.splice(+i, 1); arDirty(); renderArchive(); }
+    });
+    $("#ar-rows").addEventListener("input", function (ev) {
+      var i = ev.target.getAttribute("data-ar");
+      if (i != null) { state.edDraft[+i][ev.target.getAttribute("data-key")] = ev.target.value; arDirty(); }
+    });
+    $("#ar-rows").addEventListener("change", function (ev) {
+      var i = ev.target.getAttribute("data-ar-show");
+      if (i == null) return;
+      if (ev.target.checked) delete state.edDraft[+i].hidden; else state.edDraft[+i].hidden = true;
+      arDirty();
+      renderArchive();
+    });
+    $("#ar-rows").addEventListener("click", function (ev) {
+      var t = ev.target, eds = state.edDraft;
+      var mv = t.closest("[data-ar-move]");
+      if (mv) {
+        var i = +mv.getAttribute("data-i"), j = i + +mv.getAttribute("data-ar-move");
+        var cur = eds.map(function (e) { return e.name; }).indexOf(state.site.currentEdition);
+        if (j <= cur || j >= eds.length) return;
+        var tmp = eds[i]; eds[i] = eds[j]; eds[j] = tmp;
+        arDirty();
+        renderArchive();
+      } else if (t.hasAttribute("data-ar-remove")) {
+        var k = +t.getAttribute("data-ar-remove");
+        if (confirm("Remove “" + eds[k].name + "” from the Archive? It has no web articles, so only its name, description and PDF link are removed.")) {
+          eds.splice(k, 1);
+          arDirty();
+          renderArchive();
+          toast("Click <strong>Save archive</strong> to make it final.");
+        }
+      } else if (t.hasAttribute("data-ar-articles")) {
+        ev.preventDefault();
+        state.filter = eds[+t.getAttribute("data-ar-articles")].name;
+        location.hash = "#articles";
+      }
+    });
+    $("#ao-add").addEventListener("click", addOldEdition);
+    $("#save-archive").addEventListener("click", saveArchive);
 
     // Staff & sections
     $("#add-staff").addEventListener("click", function () { state.setDraft.staff.push({ role: "", name: "" }); renderSettings(); });
