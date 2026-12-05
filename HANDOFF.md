@@ -6,6 +6,8 @@ This guide is for whoever runs the **In the Middle** website next. You don't nee
 
 The website is shown inside the newspaper's Google Site. When you publish something in the editor, it shows up there automatically, usually within a minute or two.
 
+Stuck? See the **FAQ** and **Need help?** sections at the end of this guide.
+
 ---
 
 ## First-time setup (about 5 minutes)
@@ -103,6 +105,25 @@ If the print version is a PDF, upload it to Google Drive, set sharing to **Anyon
 
 ---
 
+## Updating the archive
+
+The [Archive page](https://theed31.github.io/in-the-middle/archive.html) lists the current edition and every past one. When you put a new edition on the front page, the old one moves to the Archive automatically, so most of the time you don't need to do anything.
+
+To tidy it up, open the **Archive** tab in the editor. When you're done, click **Save archive**.
+
+- **Change the intro** at the top of the Archive page. Leave it empty to use the standard sentence.
+- **Add a print PDF to an old edition:** paste the Google Drive link into its **Print edition PDF** box. Set the file's sharing to **Anyone with the link can view** first.
+- **Fix an edition's description** in its **Description** box.
+- **Change the order** with the ▲ ▼ arrows. Newest goes at the top. The edition on the front page always stays first.
+- **Hide an edition** by unticking **Show**. It stays saved, and its articles still work if someone has the link. Tick it again to bring it back.
+- **Add an edition from before this website** (like a 2024 print PDF): use **Add an older print edition** at the bottom. It's added to the end of the list. Move it with the arrows if needed.
+- **Remove an edition** that has no web articles with **Remove**. If an edition has articles, click its article count to go to them, and delete or move them first.
+- **Links to older material** appear at the bottom of the Archive page, for example the old website's articles or a Google Drive folder of scanned issues. Give each one some text and a link.
+
+To fix an article in an old edition, go to **Articles**, pick that edition in the box at the top of the list, and edit it like any other article.
+
+---
+
 ## Each fall: update the staff
 
 Go to **Staff & sections**:
@@ -134,9 +155,60 @@ Before the current editors leave, do this so next year's team isn't locked out:
 
 ---
 
+## FAQ
+
+**Can writers publish their own articles?**
+Only people added on the access page can use the editor. Usually writers send their Google Doc to an editor, who pastes it in. That way an editor checks every story before it goes up.
+
+**How do I fix a typo in an article that's already up?**
+Open it in **Articles**, fix it, and click **Publish** again. The site updates in a minute or two.
+
+**Can I get an article ready without it showing up yet?**
+Yes. Start the next edition in **Editions** and put the article in that edition. Readers won't see it on the front page or in the Archive until you click **Put on front page**.
+
+**A photo looks cropped on the front page. Why?**
+The front page crops photos to fit each spot. Upload a **Thumbnail** that's cropped how you like, or set **Front-page look** to **Headline only**. The full photo always shows on the article's own page.
+
+**How do I make a story the big one at the top?**
+Tick **Make this the top story on the front page** in the article. Only one story can be the top story, so ticking it on one story unticks it on the others.
+
+**How do I add or rename a section, like “Opinion”?**
+Go to **Staff & sections**, change the **Sections** list, and click **Save staff & sections**.
+
+**Can I use the editor on a phone or Chromebook?**
+It works in any up-to-date browser, including Chrome, Safari and Edge. A laptop is easier for long articles.
+
+**My token stopped working.**
+Tokens expire on the date you picked when you made them. Make a new one (setup step 3) and sign in again.
+
+**Can I share my token with another editor?**
+No. A token works like a password for the website. Each editor makes their own. If yours gets out, delete it at [github.com/settings/tokens](https://github.com/settings/tokens) and make a new one.
+
+**Does the website cost anything?**
+No. It's hosted free by GitHub Pages.
+
+**Where are the articles from before this website?**
+In the old article archive, linked at the bottom of the Archive page.
+
+**The Google Site looks wrong, but the direct link is fine.**
+The Google Site is edited separately in Google Sites. It shows this website inside it, so nothing in the editor changes the Google Site itself.
+
+---
+
+## Need help?
+
+If something's broken or this guide doesn't answer your question, email Victor Tsai ’30, who built the site:
+
+- School: [tsaiv30@episcopalacademy.org](mailto:tsaiv30@episcopalacademy.org)
+- Personal (works after graduation): [victortsai2030@gmail.com](mailto:victortsai2030@gmail.com)
+
+Say what you were trying to do and what happened. A screenshot helps.
+
+---
+
 ## For whoever maintains the code
 
-- `content/site.json` holds the edition list, the current edition, sections, staff, and the join box.
+- `content/site.json` holds the edition list, the current edition, sections, staff, the join box, and the Archive page's `archiveIntro` and `archiveLinks`. An edition with `"hidden": true` is left off the Archive.
 - `content/articles.json` holds every article. Article text is in Markdown.
 - `images/` holds uploaded photos.
 - `home-page.html`, `article.html` and `archive.html` are empty shells. `assets/site.js` fills them in from the two JSON files, and `assets/style.css` styles them.

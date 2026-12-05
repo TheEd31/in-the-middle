@@ -146,7 +146,15 @@
   function publishedEditions(site) {
     var list = site.editions || [];
     var i = list.map(function (e) { return e.name; }).indexOf(site.currentEdition);
-    return i > 0 ? list.slice(i) : list;
+    var out = i > 0 ? list.slice(i) : list;
+    // Editors can hide an old edition from the Archive (the current one always shows).
+    return out.filter(function (e) { return !e.hidden || e.name === site.currentEdition; });
+  }
+
+  // Links at the bottom of the Archive page. Older sites only had "oldArticlesUrl".
+  function archiveLinks(site) {
+    if (Array.isArray(site.archiveLinks)) return site.archiveLinks.filter(function (l) { return l && l.url; });
+    return site.oldArticlesUrl ? [{ label: "Web articles from 2025 (the old site)", url: site.oldArticlesUrl }] : [];
   }
 
   function sectionName(site, id) {
@@ -409,8 +417,8 @@
     var site = data.site;
     var html = '<div class="wrap"><div class="article-top"><a class="mini-mast" href="home-page.html">' + mastheadTitle(site.name) + "</a>" +
       '<a class="back" href="home-page.html">&larr; Front page</a></div>';
-    html += '<header class="page-head"><h1>The Archive</h1><p>Every edition of ' + esc(site.name) +
-      ". Read past stories online, or open the print edition as it was handed out.</p></header>";
+    html += '<header class="page-head"><h1>The Archive</h1><p>' + (site.archiveIntro ? esc(site.archiveIntro) : "Every edition of " + esc(site.name) +
+      ". Read past stories online, or open the print edition as it was handed out.") + "</p></header>";
 
     html += '<ul class="edition-list">' + publishedEditions(site).map(function (e) {
       var stories = sortArticles(data.articles.filter(function (a) { return a.edition === e.name; }));
@@ -430,9 +438,11 @@
       return row + "</li>";
     }).join("") + "</ul>";
 
-    if (site.oldArticlesUrl) {
-      html += '<p style="margin-top:24px;color:var(--muted)">Looking for web articles from 2025? They’re saved in the <a href="' +
-        esc(safeUrl(site.oldArticlesUrl)) + '" target="_blank" rel="noopener">old article archive</a>.</p>';
+    var links = archiveLinks(site);
+    if (links.length) {
+      html += '<section class="archive-links"><h2>Even older</h2><ul>' + links.map(function (l) {
+        return '<li><a href="' + esc(safeUrl(l.url)) + '" target="_blank" rel="noopener">' + esc(l.label || l.url) + " &nearr;</a></li>";
+      }).join("") + "</ul></section>";
     }
     html += '</div><dialog class="pdf-dialog"><div class="bar"><span></span><button type="button">Close</button></div><iframe title="Print edition"></iframe></dialog>' + footer(site);
     root.innerHTML = html;
@@ -470,7 +480,7 @@
 
   var PAGES = { home: renderHome, article: renderArticle, archive: renderArchive };
 
-  window.ITM = { markdown: markdown, esc: esc, loadContent: loadContent, sortArticles: sortArticles };
+  window.ITM = { markdown: markdown, esc: esc, loadContent: loadContent, sortArticles: sortArticles, archiveLinks: archiveLinks };
 
   document.addEventListener("DOMContentLoaded", function () {
     var root = document.getElementById("app");
